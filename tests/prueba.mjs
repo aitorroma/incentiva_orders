@@ -194,6 +194,44 @@ nodo('agruparSedes').checked = false;
 app.filterPedidos();
 comprueba('conserva criterio al desmarcar', nodo('ordenPedidos').value, 'codigo');
 
+// Apellidos comprobables sin cambiar el texto que se imprime en Cliente.
+const pedidosOriginales = app.allData.pedidos;
+app.allData.pedidos = [
+    { ...pedidosOriginales[0], ' COGNOMS ': 'Álvarez de la Cruz' },
+    { ...pedidosOriginales[1], CLIENTE_FORMATTED: 'Zamora, Ana María' },
+    pedidosOriginales[2],
+];
+nodo('ordenPedidos').value = 'apellidos';
+nodo('direccionPedidos').value = 'asc';
+app.filterPedidos();
+comprueba('apellidos ascendentes con datos mixtos y vacíos al final', ordenCodigos(), ['ORD-2026-000001', 'ORD-2026-000002', 'ORD-2026-000003']);
+comprueba('no se altera el nombre visible al ordenar por apellido', nodo('pedidosContent').innerHTML.includes('Marta Ribas Soler'), true);
+comprueba('aviso visible si falta algún apellido', nodo('avisoOrdenApellidos').hidden, false);
+nodo('direccionPedidos').value = 'desc';
+app.filterPedidos();
+comprueba('apellidos descendentes mantienen vacíos al final', ordenCodigos(), ['ORD-2026-000002', 'ORD-2026-000001', 'ORD-2026-000003']);
+nodo('agruparSedes').checked = true;
+nodo('direccionPedidos').value = 'asc';
+app.filterPedidos();
+comprueba('sede usa apellidos y no nombre como criterio secundario', ordenCodigos(), ['ORD-2026-000001', 'ORD-2026-000003', 'ORD-2026-000002']);
+nodo('agruparSedes').checked = false;
+nodo('ordenPedidos').value = 'original';
+app.filterPedidos();
+comprueba('orden Excel no muestra aviso de apellidos', nodo('avisoOrdenApellidos').hidden, true);
+app.allData.pedidos = pedidosOriginales;
+
+nodo('ordenPedidos').value = 'sedeOriginal';
+app.filterPedidos();
+comprueba('sede y orden Excel dentro de cada sede', ordenCodigos(), ['ORD-2026-000001', 'ORD-2026-000003', 'ORD-2026-000002']);
+comprueba('sede y orden Excel no necesita apellidos', nodo('avisoOrdenApellidos').hidden, true);
+nodo('direccionPedidos').value = 'desc';
+app.filterPedidos();
+comprueba('descendente invierte sedes, no el orden de las filas', ordenCodigos(), ['ORD-2026-000002', 'ORD-2026-000001', 'ORD-2026-000003']);
+nodo('sedeFilter').value = 'Barcelona Sants';
+app.filterPedidos();
+comprueba('una sede mantiene el orden Excel con filtro', ordenCodigos(), ['ORD-2026-000001', 'ORD-2026-000003']);
+nodo('sedeFilter').value = '';
+
 // ─── Validación de códigos sin falsear identificadores ───
 nodo('mostrarAvisosCodigos').checked = true;
 for (const codigo of ['8437003431321', '8437000951235', '8437003431185', '8437000951112', '8437011116035', '8410526002931']) {

@@ -349,7 +349,8 @@
                         Ordenar por sede y después por apellidos
                     </label>
                     <p id="agruparSedesAyuda" class="mt-1 text-xs text-gray-500">Desmarca la casilla para elegir otro criterio de ordenación de las hojas.</p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4"><div><label for="ordenPedidos" class="block text-sm font-semibold text-brand-dark mb-2">Ordenar hojas por</label><select id="ordenPedidos" disabled onchange="filterPedidos()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-vibrant-orange focus:border-transparent"><option value="cliente">Cliente / apellidos</option><option value="sede">Sede</option><option value="codigo">Código del pedido</option><option value="fecha">Fecha</option><option value="dni">DNI</option><option value="email">Email</option><option value="direccion">Dirección</option><option value="ciudad">Población</option><option value="provincia">Provincia</option><option value="cp">Código postal</option><option value="pais">País</option><option value="telefono">Teléfono</option><option value="total">Total (puntos)</option><option value="estado">Estado</option><option value="envio">Método de envío</option><option value="comentarios">Comentarios</option><option value="productos">Número de productos</option><option value="unidades">Unidades totales</option><option value="original">Orden del Excel</option></select></div><div><label for="direccionPedidos" class="block text-sm font-semibold text-brand-dark mb-2">Sentido de las hojas</label><select id="direccionPedidos" onchange="filterPedidos()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-vibrant-orange focus:border-transparent"><option value="asc">Ascendente (A–Z / menor a mayor)</option><option value="desc">Descendente (Z–A / mayor a menor)</option></select></div><div><label for="ordenProductos" class="block text-sm font-semibold text-brand-dark mb-2">Ordenar productos por</label><select id="ordenProductos" onchange="filterPedidos()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-vibrant-orange focus:border-transparent"><option value="original">Orden del Excel</option><option value="nombre">Nombre</option><option value="cantidad">Cantidad</option><option value="sku">SKU</option><option value="barcode">Código de barras</option></select></div><div><label for="direccionProductos" class="block text-sm font-semibold text-brand-dark mb-2">Sentido de los productos</label><select id="direccionProductos" onchange="filterPedidos()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-vibrant-orange focus:border-transparent"><option value="asc">Ascendente (A–Z / menor a mayor)</option><option value="desc">Descendente (Z–A / mayor a menor)</option></select></div></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4"><div><label for="ordenPedidos" class="block text-sm font-semibold text-brand-dark mb-2">Ordenar hojas por</label><select id="ordenPedidos" disabled onchange="filterPedidos()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-vibrant-orange focus:border-transparent"><option value="cliente">Cliente</option><option value="apellidos">Apellidos</option><option value="sede">Sede</option><option value="codigo">Código del pedido</option><option value="fecha">Fecha</option><option value="dni">DNI</option><option value="email">Email</option><option value="direccion">Dirección</option><option value="ciudad">Población</option><option value="provincia">Provincia</option><option value="cp">Código postal</option><option value="pais">País</option><option value="telefono">Teléfono</option><option value="total">Total (puntos)</option><option value="estado">Estado</option><option value="envio">Método de envío</option><option value="comentarios">Comentarios</option><option value="productos">Número de productos</option><option value="unidades">Unidades totales</option><option value="original">Orden del Excel</option><option value="sedeOriginal">Sede → orden del Excel</option></select></div><div><label for="direccionPedidos" class="block text-sm font-semibold text-brand-dark mb-2">Sentido de las hojas</label><select id="direccionPedidos" onchange="filterPedidos()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-vibrant-orange focus:border-transparent"><option value="asc">Ascendente (A–Z / menor a mayor)</option><option value="desc">Descendente (Z–A / mayor a menor)</option></select></div><div><label for="ordenProductos" class="block text-sm font-semibold text-brand-dark mb-2">Ordenar productos por</label><select id="ordenProductos" onchange="filterPedidos()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-vibrant-orange focus:border-transparent"><option value="original">Orden del Excel</option><option value="nombre">Nombre</option><option value="cantidad">Cantidad</option><option value="sku">SKU</option><option value="barcode">Código de barras</option></select></div><div><label for="direccionProductos" class="block text-sm font-semibold text-brand-dark mb-2">Sentido de los productos</label><select id="direccionProductos" onchange="filterPedidos()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-vibrant-orange focus:border-transparent"><option value="asc">Ascendente (A–Z / menor a mayor)</option><option value="desc">Descendente (Z–A / mayor a menor)</option></select></div></div>
+                    <p id="avisoOrdenApellidos" class="mt-2 text-sm text-gray-600" role="status" hidden></p>
                     <p class="mt-2 text-xs text-gray-500">Las fechas se ordenan cronológicamente y los valores vacíos quedan al final. La impresión mantiene este orden.</p>
                     <div class="mt-4 flex items-center justify-between">
                         <span id="pedidosCount" class="text-sm text-gray-600 font-semibold"></span>
@@ -863,8 +864,20 @@
             return Number.isFinite(fecha) ? fecha : '';
         }
 
+        function apellidosDe(pedido) {
+            for (const columna of ['Apellidos', 'Apellido', 'Cognoms', 'Cognom']) {
+                const apellidos = texto(pedido, columna);
+                if (apellidos) return apellidos;
+            }
+            // Sin una columna explícita, sólo «Apellidos, Nombre» permite separar.
+            const cliente = pedido.CLIENTE_FORMATTED || '';
+            const coma = cliente.indexOf(',');
+            return coma > 0 && cliente.slice(coma + 1).trim() ? cliente.slice(0, coma).trim() : '';
+        }
+
         function valorOrdenPedido(pedido, orden) {
             if (orden === 'cliente') return pedido.CLIENTE_FORMATTED || '';
+            if (orden === 'apellidos') return apellidosDe(pedido);
             if (orden === 'sede') return pedido.SEDE || '';
             if (orden === 'productos') return lineasDe(pedido).length;
             if (orden === 'unidades') return lineasDe(pedido).reduce((suma, linea) => suma + (numeroOrden(campo(linea, LINEA.cantidad)) || 0), 0);
@@ -898,9 +911,22 @@
             selectorOrden.disabled = agruparSedes;
             const orden = agruparSedes ? 'sedeCliente' : (selectorOrden.value || 'cliente');
             const direccion = document.getElementById('direccionPedidos').value;
-            if (orden === 'sedeCliente' || orden === 'sede') {
-                // Ordenaciones estables: la sede es la clave principal y el cliente la secundaria.
-                filteredData = ordenarFilas(filteredData, p => valorOrdenPedido(p, 'cliente'), direccion);
+            const porSede = orden === 'sedeCliente' || orden === 'sede';
+            const faltanApellidos = (porSede || orden === 'apellidos') && filteredData.some(p => !apellidosDe(p));
+            const aviso = document.getElementById('avisoOrdenApellidos');
+            aviso.hidden = !faltanApellidos;
+            aviso.textContent = faltanApellidos
+                ? (porSede && filteredData.every(p => !apellidosDe(p))
+                    ? 'El Excel no separa los apellidos. Dentro de cada sede se ordena por Cliente. Si ya lo has ordenado en Excel, desmarca la casilla y elige «Sede → orden del Excel».'
+                    : 'Los pedidos sin apellidos identificables quedan al final' + (porSede ? ' de su sede' : '') + '. Añade una columna «Apellidos» o «Cognoms» para completar el orden.')
+                : '';
+            if (porSede) {
+                // Ordenaciones estables: la sede es la clave principal.
+                filteredData = ordenarFilas(filteredData, p => p.CLIENTE_FORMATTED, direccion);
+                filteredData = ordenarFilas(filteredData, apellidosDe, direccion);
+                filteredData = ordenarFilas(filteredData, p => valorOrdenPedido(p, 'sede'), direccion);
+            } else if (orden === 'sedeOriginal') {
+                // La ordenación estable agrupa las sedes sin reordenar sus filas.
                 filteredData = ordenarFilas(filteredData, p => valorOrdenPedido(p, 'sede'), direccion);
             } else if (orden !== 'original') {
                 filteredData = ordenarFilas(filteredData, p => valorOrdenPedido(p, orden), direccion);
